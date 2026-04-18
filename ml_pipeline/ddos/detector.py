@@ -1,7 +1,6 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from imblearn.over_sampling import SMOTE
 import numpy as np
 
 class DDoSDetector(nn.Module):
@@ -70,6 +69,8 @@ def preprocess_and_smote(X, y):
     """
     Apply SMOTE to balance the training data for minority DDoS classes.
     """
+    from imblearn.over_sampling import SMOTE
+
     sm = SMOTE(random_state=42)
     # SMOTE requires 2D input
     X_resampled, y_resampled = sm.fit_resample(X.reshape(len(X), -1), y)

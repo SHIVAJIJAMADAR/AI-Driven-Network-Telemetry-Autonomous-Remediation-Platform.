@@ -1,42 +1,191 @@
-# AI-Driven Network Telemetry & Operations Platform
+# AI-Driven Network Quality Prediction & Autonomous Remediation
 
-## 🤖 System Persona & Directives
-You are an expert Principal Platform Engineer, MLOps Specialist, and Network Architect. We are building a state-of-the-art, closed-loop AI network telemetry platform. 
-* **Strict Rule 1:** We operate in strict Agile phases. Do NOT generate code, configurations, or directories for future phases unless explicitly commanded.
-* **Strict Rule 2:** Prioritize microservices architecture, asynchronous processing (event-driven), and fault-tolerant error handling.
-* **Strict Rule 3:** Never use mock data if a simulation tool (Containerlab/Mininet) can generate it. 
+Production-grade platform for real-time network telemetry, AI-based quality prediction, anomaly detection, topology-aware root-cause signals, and closed-loop RESTCONF remediation.
 
-## 🏗️ Core Architecture & Tech Stack
-This system is an event-driven, Lambda/Kappa architecture bridging real-time inference and historical OLAP processing.
+## What This Project Does
 
-### 1. Data Engineering & Ingestion
-* [cite_start]**Simulation:** Containerlab (macro-topology with real NOS images) and Mininet (SDN sub-modules)[cite: 36].
-* [cite_start]**Telemetry Agents:** Python with `scapy` for deep packet inspection at the edge, and gNMI (OpenConfig) for device state[cite: 41, 45].
-* [cite_start]**Message Bus:** Apache Kafka (horizontally partitioned)[cite: 51, 53].
+- Captures flow-level telemetry and publishes it to Kafka.
+- Runs live inference with PyTorch models:
+  - BR-LSTM for latency/QoS prediction (`mu`, `sigma`)
+  - CNN-BiLSTM for DDoS/anomaly probability
+  - GNN-ready root-cause context in topology view
+- Streams inference results to a React SaaS dashboard over WebSockets.
+- Triggers automated remediation via RESTCONF for high threat scores.
 
-### 2. Polyglot Database Tier
-* [cite_start]**Hot Data (Sub-millisecond):** Redis TimeSeries (live dashboards, fast path inference)[cite: 62, 131].
-* [cite_start]**Warm Data (Relational/Forensic):** PostgreSQL with JSONB and TimescaleDB extension[cite: 63, 133].
-* [cite_start]**Cold Data (OLAP/Training):** ClickHouse (massive aggregations, historical data lake)[cite: 64, 133].
+## Tech Stack
 
-### 3. Machine Learning Intelligence
-* [cite_start]**QoS Prediction:** Bayesian Regression-Enhanced LSTM (BR-LSTM) outputting epistemic and aleatoric uncertainty bounds[cite: 71, 74].
-* [cite_start]**Anomaly/DDoS Detection:** CNN and BiLSTM ensemble with SMOA feature selection and SMOTE for class imbalance[cite: 83, 84, 87, 90].
-* [cite_start]**Root Cause Analysis (RCA):** Graph Neural Networks (GNN) with Graph Structure Learning (GSL).
+- **Backend:** FastAPI, aiokafka, Redis, httpx, PyTorch
+- **Frontend:** React, Vite, Tailwind CSS v4, Framer Motion, ECharts
+- **Data Plane:** Kafka, Redis, PostgreSQL, ClickHouse (via Docker Compose)
+- **Simulation / Traffic:** Scapy edge agent, mock Kafka producer
+- **Network Twin:** Containerlab topology (SR Linux)
 
-### 4. Backend & Orchestration
-* [cite_start]**Real-Time Inference:** FastAPI (async Python endpoints)[cite: 129].
-* [cite_start]**Workflow Orchestration:** Apache Airflow (DAGs for model retraining and data reduction)[cite: 124].
+## Repository Layout
 
-### 5. Frontend UI
-* [cite_start]**Framework:** React with WebSockets for live streaming[cite: 153, 162].
-* [cite_start]**Visualizations:** ECharts / Visx (high-frequency time-series), Antv G6 (GNN topology mapping)[cite: 156]. [cite_start]Strict adherence to RED/USE observability frameworks[cite: 146, 148].
+```text
+backend/           FastAPI inference + websocket + remediation engine
+frontend/          React SaaS UI
+edge_agents/       Scapy-based flow capture producer
+ml_pipeline/       Model definitions, training scripts, saved weights
+network_sim/       Containerlab topology
+init-db/           Postgres and ClickHouse init SQL
+mock_traffic_producer.py  Synthetic Kafka flow generator
+docker-compose.yml Core infra services (Kafka/Redis/Postgres/ClickHouse)
+```
 
-## 🚀 Execution Lifecycle
-We will build this in 6 distinct phases. **We are currently on Phase 1.**
-* [cite_start][ ] Phase 1: Environment Simulation and Baseline Generation 
-* [cite_start][ ] Phase 2: Telemetry Ingestion and Database Instantiation [cite: 187]
-* [cite_start][ ] Phase 3: Machine Learning Model Development & Training [cite: 192]
-* [cite_start][ ] Phase 4: Backend Inference Integration and API Structuring [cite: 196]
-* [cite_start][ ] Phase 5: Frontend Dashboard Development [cite: 202]
-* [cite_start][ ] Phase 6: Closed-Loop Automation and System Tuning [cite: 207]
+## Quick Start (Recommended Demo Path)
+
+### 1) Prerequisites
+
+- Docker + Docker Compose
+- Python 3.10+
+- Node.js 20+
+- Git
+
+### 2) Clone
+
+```bash
+git clone https://github.com/SHIVAJIJAMADAR/Cn.git
+cd Cn
+```
+
+### 3) Start Infrastructure
+
+```bash
+docker compose up -d kafka kafka-setup redis postgres clickhouse
+```
+
+Verify:
+
+```bash
+docker compose ps
+```
+
+### 4) Backend Setup
+
+```bash
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# macOS/Linux
+# source .venv/bin/activate
+
+pip install -r backend/requirements.txt
+pip install torch==2.2.0
+```
+
+If weights are missing, train once:
+
+```bash
+python ml_pipeline/scripts/train_all.py
+```
+
+Run backend:
+
+```bash
+uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Health endpoint:
+
+```bash
+http://localhost:8000/health
+```
+
+### 5) Frontend Setup
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open:
+
+```text
+http://localhost:5173
+```
+
+### 6) Generate Live Telemetry
+
+From repo root (new terminal, backend still running):
+
+```bash
+python mock_traffic_producer.py
+```
+
+You should now see live charts, predictions, alerts, and backend activity animations.
+
+## Full Data Flow
+
+1. Edge telemetry (`flow_capture.py` or `mock_traffic_producer.py`) publishes to Kafka topic `network-telemetry-flows`.
+2. FastAPI consumes Kafka events and preprocesses features.
+3. BR-LSTM and CNN-BiLSTM run inference and enrich payload.
+4. Payload is broadcast over WebSocket (`/ws/telemetry`) to the UI.
+5. Redis TimeSeries stores selected metrics.
+6. If threat score exceeds threshold, remediation is executed through RESTCONF calls.
+
+## Remediation Configuration
+
+Backend supports environment-driven RESTCONF settings:
+
+- `RESTCONF_USERNAME` (default: `admin`)
+- `RESTCONF_PASSWORD` (default: `admin`)
+- `RESTCONF_PORT` (default: `443`)
+- `RESTCONF_VERIFY_TLS` (`true`/`false`, default `false`)
+- `REMEDIATION_INTERFACE` (default `e1-1`)
+
+Example (PowerShell):
+
+```powershell
+$env:RESTCONF_USERNAME="admin"
+$env:RESTCONF_PASSWORD="admin"
+$env:RESTCONF_VERIFY_TLS="false"
+uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+## Frontend Routes
+
+- `/` Landing page
+- `/app/dashboard` Live operational dashboard
+- `/app/models` AI model intelligence view
+- `/app/lab` Topology + backend stream visualizer
+- `/app/alerts` Alert timeline
+- `/app/settings` Runtime control panel
+- `/app/about` Architecture documentation
+
+## Optional: Real Packet Capture Path
+
+If you want non-mock traffic:
+
+```bash
+pip install -r edge_agents/requirements.txt
+python edge_agents/flow_capture.py
+```
+
+Requires packet capture privileges and suitable network interface setup.
+
+## Troubleshooting
+
+- **No UI updates:** confirm backend is running and WebSocket URL is reachable.
+- **All metrics zero:** start `mock_traffic_producer.py` or `flow_capture.py`.
+- **Styles not loading:** run `npm install` in `frontend/` and restart Vite.
+- **Model load warning:** run `python ml_pipeline/scripts/train_all.py`.
+- **Kafka errors:** check `docker compose ps` and topic creation logs from `kafka-setup`.
+
+## Useful Commands
+
+```bash
+# Stop infra
+docker compose down
+
+# View backend logs
+uvicorn backend.main:app --reload
+
+# Build frontend production bundle
+cd frontend && npm run build
+```
+
+## License
+
+For academic and demonstration use. Add your preferred license if publishing publicly.

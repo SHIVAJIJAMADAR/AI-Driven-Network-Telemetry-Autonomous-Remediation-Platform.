@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import ReactECharts from 'echarts-for-react';
-import { TelemetryData } from '../hooks/useTelemetrySocket';
+import type { TelemetryData } from '../types/telemetry';
 
 interface QoSChartProps {
   data: TelemetryData[];
