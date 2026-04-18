@@ -1,6 +1,19 @@
 # AI-Driven Network Quality Prediction & Autonomous Remediation
 
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-async-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)
+![Kafka](https://img.shields.io/badge/Kafka-Event%20Streaming-231F20?logo=apachekafka&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.2-EE4C2C?logo=pytorch&logoColor=white)
+![License](https://img.shields.io/badge/License-Academic-blue)
+
 Production-grade platform for real-time network telemetry, AI-based quality prediction, anomaly detection, topology-aware root-cause signals, and closed-loop RESTCONF remediation.
+
+## Architecture Preview
+
+![Architecture Overview](docs/assets/architecture-overview.svg)
+
+![Demo Flow](docs/assets/demo-flow.svg)
 
 ## What This Project Does
 
@@ -16,24 +29,55 @@ Production-grade platform for real-time network telemetry, AI-based quality pred
 
 - **Backend:** FastAPI, aiokafka, Redis, httpx, PyTorch
 - **Frontend:** React, Vite, Tailwind CSS v4, Framer Motion, ECharts
-- **Data Plane:** Kafka, Redis, PostgreSQL, ClickHouse (via Docker Compose)
+- **Data Plane:** Kafka, Redis, PostgreSQL, ClickHouse (Docker Compose)
 - **Simulation / Traffic:** Scapy edge agent, mock Kafka producer
 - **Network Twin:** Containerlab topology (SR Linux)
 
 ## Repository Layout
 
 ```text
-backend/           FastAPI inference + websocket + remediation engine
-frontend/          React SaaS UI
-edge_agents/       Scapy-based flow capture producer
-ml_pipeline/       Model definitions, training scripts, saved weights
-network_sim/       Containerlab topology
-init-db/           Postgres and ClickHouse init SQL
+backend/                  FastAPI inference + websocket + remediation engine
+frontend/                 React SaaS UI
+edge_agents/              Scapy-based flow capture producer
+ml_pipeline/              Model definitions, training scripts, saved weights
+network_sim/              Containerlab topology
+init-db/                  Postgres and ClickHouse init SQL
+scripts/                  One-command bootstrap scripts (PowerShell + Bash)
+docs/assets/              Architecture diagram placeholders
 mock_traffic_producer.py  Synthetic Kafka flow generator
-docker-compose.yml Core infra services (Kafka/Redis/Postgres/ClickHouse)
+docker-compose.yml        Infra services (Kafka/Redis/Postgres/ClickHouse)
+Makefile                  Task runner shortcuts
 ```
 
-## Quick Start (Recommended Demo Path)
+## Super Quick Start (Cake Walk)
+
+### Option A: One Command (PowerShell - Windows)
+
+```powershell
+./scripts/dev-up.ps1 -WithMockTraffic
+```
+
+### Option B: One Command (Bash - Linux/macOS)
+
+```bash
+chmod +x scripts/dev-up.sh
+./scripts/dev-up.sh --with-mock
+```
+
+### Option C: Makefile Task Runner
+
+```bash
+make up-mock
+```
+
+This will:
+
+- start Docker infra
+- install backend + frontend dependencies
+- start backend (`uvicorn`) and frontend (`vite`)
+- optionally start mock Kafka traffic
+
+## Manual Setup (Step by Step)
 
 ### 1) Prerequisites
 
@@ -53,11 +97,6 @@ cd Cn
 
 ```bash
 docker compose up -d kafka kafka-setup redis postgres clickhouse
-```
-
-Verify:
-
-```bash
 docker compose ps
 ```
 
@@ -88,7 +127,7 @@ uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
 
 Health endpoint:
 
-```bash
+```text
 http://localhost:8000/health
 ```
 
@@ -114,8 +153,6 @@ From repo root (new terminal, backend still running):
 python mock_traffic_producer.py
 ```
 
-You should now see live charts, predictions, alerts, and backend activity animations.
-
 ## Full Data Flow
 
 1. Edge telemetry (`flow_capture.py` or `mock_traffic_producer.py`) publishes to Kafka topic `network-telemetry-flows`.
@@ -127,7 +164,7 @@ You should now see live charts, predictions, alerts, and backend activity animat
 
 ## Remediation Configuration
 
-Backend supports environment-driven RESTCONF settings:
+Backend supports env-driven RESTCONF settings:
 
 - `RESTCONF_USERNAME` (default: `admin`)
 - `RESTCONF_PASSWORD` (default: `admin`)
@@ -154,16 +191,26 @@ uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
 - `/app/settings` Runtime control panel
 - `/app/about` Architecture documentation
 
-## Optional: Real Packet Capture Path
+## Makefile Commands
 
-If you want non-mock traffic:
+```bash
+make help        # List commands
+make up          # Start app stack
+make up-mock     # Start app stack + mock traffic
+make down        # Stop infra and local processes
+make infra-up    # Start infra only
+make infra-down  # Stop infra only
+make logs        # Follow docker compose logs
+```
+
+## Optional: Real Packet Capture Path
 
 ```bash
 pip install -r edge_agents/requirements.txt
 python edge_agents/flow_capture.py
 ```
 
-Requires packet capture privileges and suitable network interface setup.
+Requires packet capture privileges and suitable interface setup.
 
 ## Troubleshooting
 
@@ -171,20 +218,7 @@ Requires packet capture privileges and suitable network interface setup.
 - **All metrics zero:** start `mock_traffic_producer.py` or `flow_capture.py`.
 - **Styles not loading:** run `npm install` in `frontend/` and restart Vite.
 - **Model load warning:** run `python ml_pipeline/scripts/train_all.py`.
-- **Kafka errors:** check `docker compose ps` and topic creation logs from `kafka-setup`.
-
-## Useful Commands
-
-```bash
-# Stop infra
-docker compose down
-
-# View backend logs
-uvicorn backend.main:app --reload
-
-# Build frontend production bundle
-cd frontend && npm run build
-```
+- **Kafka errors:** check `docker compose ps` and `kafka-setup` logs.
 
 ## License
 
