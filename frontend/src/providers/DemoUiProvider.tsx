@@ -10,27 +10,32 @@ const TOUR_STEPS: DemoTourStep[] = [
   {
     path: '/',
     title: 'Mission Brief',
-    description: 'Lead with the network quality prediction story and live SLA posture.',
+    description: 'State the problem: QoS degradation appears late in reactive NOC dashboards, so we predict and prevent.',
   },
   {
     path: '/app/dashboard',
     title: 'Ops Command Center',
-    description: 'Show quality radar, latency forecast, and real-time traffic pulse.',
+    description: 'Show live L3/L4 telemetry, BR-LSTM forecast, and anomaly confidence converging in one operational view.',
   },
   {
     path: '/app/models',
     title: 'Model Intelligence',
-    description: 'Explain how BR-LSTM, CNN-BiLSTM, and GNN collaborate for quality.',
+    description: 'Explain model roles: forecast QoS, detect pressure, localize root-cause path for targeted action.',
   },
   {
     path: '/app/lab',
     title: 'Network Lab',
-    description: 'Demonstrate packet flow animation and topology-level diagnostics.',
+    description: 'Validate CN depth with topology, BGP context, packet stream behavior, and virtual CLI diagnostics.',
+  },
+  {
+    path: '/app/alerts',
+    title: 'Threat Evidence',
+    description: 'Inspect per-event packet traces and risk-ranked incidents before executing a control action.',
   },
   {
     path: '/app/about',
     title: 'Architecture Docs',
-    description: 'Close with production architecture and control-loop reliability.',
+    description: 'Close with end-to-end architecture and controlled remediation loop suitable for production hardening.',
   },
 ];
 

@@ -55,8 +55,8 @@ export default function SaaSLayout() {
               <Activity className="h-5 w-5 text-cyan-300" />
             </div>
             <div>
-              <p className="text-sm text-cyan-100/70">VIT NOC Cloud</p>
-              <p className="text-lg font-semibold tracking-wide text-cyan-50">AutoRemediate AI</p>
+              <p className="text-sm text-cyan-100/70">Computer Networks Project</p>
+              <p className="text-lg font-semibold tracking-wide text-cyan-50">Realtime Network Quality Prediction</p>
             </div>
           </div>
 
@@ -85,12 +85,12 @@ export default function SaaSLayout() {
           <header className="sticky top-0 z-20 border-b border-slate-800/70 bg-slate-950/45 px-6 py-4 backdrop-blur-xl">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-slate-400">AI-Driven Telemetry Platform</p>
+                <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Realtime Network Quality Prediction Using ML</p>
                 <h1 className="text-2xl font-semibold text-slate-100">
                   {pageTitleByPath[pathname] ?? 'Network Operations Dashboard'}
                 </h1>
                 <p className="mt-1 inline-flex rounded-full border border-cyan-400/35 bg-cyan-500/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.22em] text-cyan-200/85">
-                  Conference Demo Mode
+                  Live Platform Mode
                 </p>
               </div>
 

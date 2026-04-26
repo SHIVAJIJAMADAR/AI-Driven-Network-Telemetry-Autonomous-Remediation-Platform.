@@ -8,8 +8,12 @@ interface TrafficPulseChartProps {
 
 export default function TrafficPulseChart({ data }: TrafficPulseChartProps) {
   const options = useMemo(() => {
-    const traffic = data.map((d) => [d.timestamp * 1000, d.metrics?.rate ?? 0]);
-    const utilization = data.map((d) => [d.timestamp * 1000, d.metrics?.utilization ?? 0]);
+    const nowMs = Date.now();
+    const windowStartMs = nowMs - 5 * 60 * 1000;
+    const liveData = data.filter((d) => d.timestamp * 1000 >= windowStartMs);
+
+    const traffic = liveData.map((d) => [d.timestamp * 1000, d.metrics?.rate ?? 0]);
+    const utilization = liveData.map((d) => [d.timestamp * 1000, d.metrics?.utilization ?? 0]);
 
     return {
       tooltip: { trigger: 'axis' },
@@ -25,6 +29,8 @@ export default function TrafficPulseChart({ data }: TrafficPulseChartProps) {
       xAxis: {
         type: 'time',
         axisLine: { lineStyle: { color: '#334155' } },
+        min: windowStartMs,
+        max: nowMs,
       },
       yAxis: [
         {
@@ -68,7 +74,7 @@ export default function TrafficPulseChart({ data }: TrafficPulseChartProps) {
 
   return (
     <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-4 h-[340px]">
-      <h3 className="mb-2 text-sm uppercase tracking-[0.2em] text-slate-400">Live Network Traffic</h3>
+      <h3 className="mb-2 text-sm uppercase tracking-[0.2em] text-slate-400">Live IPFIX / NetFlow Ingestion</h3>
       <ReactECharts option={options} style={{ height: '280px', width: '100%' }} notMerge lazyUpdate />
     </div>
   );

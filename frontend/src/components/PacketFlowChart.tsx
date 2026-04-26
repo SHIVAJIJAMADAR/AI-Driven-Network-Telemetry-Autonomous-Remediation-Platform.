@@ -8,7 +8,12 @@ interface PacketFlowChartProps {
 
 export default function PacketFlowChart({ data }: PacketFlowChartProps) {
   const options = useMemo(() => {
-    const points = data.slice(-25).map((d) => {
+    const nowMs = Date.now();
+    const liveWindow = nowMs - 5 * 60 * 1000;
+    const points = data
+      .filter((d) => d.timestamp * 1000 >= liveWindow)
+      .slice(-25)
+      .map((d) => {
       const rate = d.metrics?.rate ?? 0;
       const saturation = d.metrics?.saturation ?? 0;
       const incoming = Math.max(0, rate * (0.55 + saturation / 250));

@@ -24,9 +24,24 @@ const links: Array<[string, string]> = [
 
 interface NetworkTopologyMapProps {
   data: TelemetryData[];
+  showBgpControlPlane?: boolean;
+  onNodeClick?: (nodeId: string) => void;
 }
 
-export default function NetworkTopologyMap({ data }: NetworkTopologyMapProps) {
+const asnByNode: Record<string, string> = {
+  spine1: 'AS65001',
+  spine2: 'AS65002',
+  leaf1: 'AS65101',
+  leaf2: 'AS65102',
+  leaf3: 'AS65103',
+  leaf4: 'AS65104',
+};
+
+export default function NetworkTopologyMap({
+  data,
+  showBgpControlPlane = false,
+  onNodeClick,
+}: NetworkTopologyMapProps) {
   const highlighted = useMemo(() => {
     for (let i = data.length - 1; i >= 0; i -= 1) {
       const row = data[i];
@@ -47,6 +62,27 @@ export default function NetworkTopologyMap({ data }: NetworkTopologyMapProps) {
   const packetDur = `${(2.6 - intensity * 1.8).toFixed(2)}s`;
 
   const byId = useMemo(() => Object.fromEntries(nodes.map((n) => [n.id, n])), []);
+
+  const bgpLabelPosition = (a: string, b: string, n1: { x: number; y: number }, n2: { x: number; y: number }) => {
+    const dx = n2.x - n1.x;
+    const dy = n2.y - n1.y;
+    const len = Math.max(Math.hypot(dx, dy), 1);
+    const nx = -dy / len;
+    const ny = dx / len;
+
+    const t = a === 'spine1' ? 0.38 : 0.62;
+    const baseX = n1.x + dx * t;
+    const baseY = n1.y + dy * t;
+
+    const leafIdx = Number(b.replace('leaf', '')) - 1;
+    const fanout = Number.isFinite(leafIdx) ? (leafIdx - 1.5) * 12 : 0;
+    const signedFanout = a === 'spine1' ? fanout : -fanout;
+
+    return {
+      x: baseX + nx * signedFanout,
+      y: baseY + ny * signedFanout,
+    };
+  };
 
   return (
     <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-5">
@@ -87,6 +123,29 @@ export default function NetworkTopologyMap({ data }: NetworkTopologyMapProps) {
                   </animateMotion>
                 </circle>
               ))}
+
+              {showBgpControlPlane ? (
+                <g>
+                  <rect
+                    x={bgpLabelPosition(a, b, n1, n2).x - 58}
+                    y={bgpLabelPosition(a, b, n1, n2).y - 8}
+                    width="116"
+                    height="14"
+                    rx="5"
+                    fill="rgba(2,6,23,0.82)"
+                    stroke="rgba(134,239,172,0.45)"
+                  />
+                  <text
+                    x={bgpLabelPosition(a, b, n1, n2).x}
+                    y={bgpLabelPosition(a, b, n1, n2).y + 2}
+                    textAnchor="middle"
+                    fill="#86efac"
+                    fontSize="8.5"
+                  >
+                    BGP ESTABLISHED | KA 60s
+                  </text>
+                </g>
+              ) : null}
             </g>
           );
         })}
@@ -104,10 +163,17 @@ export default function NetworkTopologyMap({ data }: NetworkTopologyMapProps) {
                 transition={{ duration: 0.35 }}
                 fill={isHot ? '#fb7185' : '#38bdf8'}
                 opacity={isHot ? 0.92 : 0.8}
+                style={{ cursor: onNodeClick ? 'pointer' : 'default' }}
+                onClick={() => onNodeClick?.(node.id)}
               />
               <text x={node.x} y={node.y + 34} textAnchor="middle" fill="#cbd5e1" fontSize="12">
                 {node.id}
               </text>
+              {showBgpControlPlane ? (
+                <text x={node.x} y={node.y + 48} textAnchor="middle" fill="#a7f3d0" fontSize="10">
+                  {asnByNode[node.id]}
+                </text>
+              ) : null}
             </g>
           );
         })}

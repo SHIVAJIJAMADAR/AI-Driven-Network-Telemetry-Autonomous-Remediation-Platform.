@@ -8,11 +8,15 @@ interface QoSChartProps {
 
 const QoSChart: React.FC<QoSChartProps> = ({ data }) => {
   const options = useMemo(() => {
+    const nowMs = Date.now();
+    const windowStartMs = nowMs - 5 * 60 * 1000;
+    const liveData = data.filter((d) => d.timestamp * 1000 >= windowStartMs);
+
     // Separate historical and forecast data for visualization
-    const historical = data.map((d) => [d.timestamp * 1000, d.metrics?.duration || 0]);
-    const forecastMean = data.map((d) => [d.timestamp * 1000, d.qos?.mu || 0]);
-    const upperConfidence = data.map((d) => [d.timestamp * 1000, (d.qos?.mu || 0) + (d.qos?.sigma || 0) * 1.96]);
-    const lowerConfidence = data.map((d) => [d.timestamp * 1000, (d.qos?.mu || 0) - (d.qos?.sigma || 0) * 1.96]);
+    const historical = liveData.map((d) => [d.timestamp * 1000, d.metrics?.duration || 0]);
+    const forecastMean = liveData.map((d) => [d.timestamp * 1000, d.qos?.mu || 0]);
+    const upperConfidence = liveData.map((d) => [d.timestamp * 1000, (d.qos?.mu || 0) + (d.qos?.sigma || 0) * 1.96]);
+    const lowerConfidence = liveData.map((d) => [d.timestamp * 1000, (d.qos?.mu || 0) - (d.qos?.sigma || 0) * 1.96]);
 
     return {
       title: {
@@ -32,7 +36,9 @@ const QoSChart: React.FC<QoSChartProps> = ({ data }) => {
       xAxis: {
         type: 'time',
         axisLine: { lineStyle: { color: '#475569' } },
-        splitLine: { show: false }
+        splitLine: { show: false },
+        min: windowStartMs,
+        max: nowMs,
       },
       yAxis: {
         type: 'value',

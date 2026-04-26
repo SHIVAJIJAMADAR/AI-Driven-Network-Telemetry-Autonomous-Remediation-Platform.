@@ -65,8 +65,8 @@ export default function LandingPage() {
       <div className="relative mx-auto max-w-7xl px-6 pb-24 pt-8">
         <header className="mb-14 flex items-center justify-between rounded-2xl border border-slate-700/70 bg-slate-950/45 px-5 py-3 backdrop-blur-xl">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-cyan-300/75">AI Network Quality Cloud</p>
-            <h1 className="text-xl font-semibold text-cyan-50">Aegis Telemetry & Prediction Platform</h1>
+            <p className="text-xs uppercase tracking-[0.3em] text-cyan-300/75">Computer Networks Course Project</p>
+            <h1 className="text-xl font-semibold text-cyan-50">Realtime Network Quality Prediction using ML</h1>
           </div>
           <Link
             to="/app/dashboard"
@@ -79,11 +79,11 @@ export default function LandingPage() {
         <section className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <h2 className="max-w-3xl text-5xl font-semibold leading-tight text-slate-50 md:text-6xl">
-              Predict network quality before it fails, then self-heal in real time.
+              Predict network quality before it fails, then remediate in real time.
             </h2>
             <p className="mt-6 max-w-2xl text-lg text-slate-300">
-              Built for network quality prediction workflows where telemetry, AI inference, and autonomous remediation run
-              as one continuous control loop.
+              Built as a CN-first system where packet telemetry, ML inference, and policy-safe control actions run as one
+              closed loop across Layer 3 and Layer 4 behaviors.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-4">
@@ -231,6 +231,24 @@ export default function LandingPage() {
               <p className="mt-1 text-lg font-semibold text-slate-100">{value}</p>
             </div>
           ))}
+        </section>
+
+        <section className="mt-10 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-5">
+          <p className="text-xs uppercase tracking-[0.2em] text-emerald-200">Control Loop Workflow</p>
+          <div className="mt-3 grid gap-3 text-sm text-slate-200 md:grid-cols-3">
+            <div className="rounded-xl border border-slate-700 bg-slate-950/70 p-3">
+              <p className="font-semibold text-emerald-200">1) Observe</p>
+              <p className="mt-1 text-slate-300">Stream packet-rate, utilization, and error signals from the digital twin.</p>
+            </div>
+            <div className="rounded-xl border border-slate-700 bg-slate-950/70 p-3">
+              <p className="font-semibold text-emerald-200">2) Predict</p>
+              <p className="mt-1 text-slate-300">Use BR-LSTM + CNN-BiLSTM to forecast QoS drift and anomaly pressure.</p>
+            </div>
+            <div className="rounded-xl border border-slate-700 bg-slate-950/70 p-3">
+              <p className="font-semibold text-emerald-200">3) Act</p>
+              <p className="mt-1 text-slate-300">Execute guarded RESTCONF actions and show post-action stabilization.</p>
+            </div>
+          </div>
         </section>
       </div>
     </div>

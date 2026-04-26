@@ -63,6 +63,24 @@ export default function ModelsPage() {
         </pre>
       </section>
 
+      <section className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-5">
+        <p className="text-xs uppercase tracking-[0.2em] text-amber-200">Operational Highlights</p>
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
+          <div className="rounded-xl border border-slate-700 bg-slate-950/70 p-3 text-sm">
+            <p className="text-amber-200">CN Contribution</p>
+            <p className="mt-1 text-slate-300">Early warning for QoS degradation from Layer 3/4 telemetry.</p>
+          </div>
+          <div className="rounded-xl border border-slate-700 bg-slate-950/70 p-3 text-sm">
+            <p className="text-amber-200">ML Contribution</p>
+            <p className="mt-1 text-slate-300">Forecast + anomaly confidence, not threshold-only monitoring.</p>
+          </div>
+          <div className="rounded-xl border border-slate-700 bg-slate-950/70 p-3 text-sm">
+            <p className="text-amber-200">Systems Contribution</p>
+            <p className="mt-1 text-slate-300">Closed-loop remediation with auditable RESTCONF actions.</p>
+          </div>
+        </div>
+      </section>
+
       <section className="grid gap-4 xl:grid-cols-3">
         {models.map((model, index) => {
           const Icon = model.icon;

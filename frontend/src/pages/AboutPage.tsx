@@ -109,6 +109,23 @@ export default function AboutPage() {
           </table>
         </div>
       </section>
+
+      <section className="rounded-3xl border border-emerald-400/30 bg-emerald-500/10 p-6">
+        <h3 className="text-2xl font-semibold text-emerald-100">Incident Response Sequence</h3>
+        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {[
+            ['Step 1', 'Start with baseline healthy quality score and normal telemetry trends.'],
+            ['Step 2', 'Inject spike event and show rising ddos_probability + latency forecast drift.'],
+            ['Step 3', 'Open alerts and lab views to show CN evidence (packet traces, topology, CLI context).'],
+            ['Step 4', 'Trigger remediation intent and confirm quality stabilization trend.'],
+          ].map(([step, text]) => (
+            <article key={step} className="rounded-xl border border-slate-700 bg-slate-950/70 p-3">
+              <p className="text-sm font-semibold text-emerald-200">{step}</p>
+              <p className="mt-1 text-sm text-slate-300">{text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

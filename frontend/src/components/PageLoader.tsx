@@ -10,7 +10,7 @@ export default function PageLoader() {
           transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
         />
         <div className="text-center">
-          <p className="text-sm uppercase tracking-[0.25em] text-cyan-200/80">Conference Demo Mode</p>
+          <p className="text-sm uppercase tracking-[0.25em] text-cyan-200/80">Live Platform Mode</p>
           <p className="mt-1 text-sm text-slate-300">Loading interactive scene...</p>
         </div>
       </div>

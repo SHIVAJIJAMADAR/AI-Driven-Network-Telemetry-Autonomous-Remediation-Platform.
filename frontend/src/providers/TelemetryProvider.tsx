@@ -49,8 +49,18 @@ export function TelemetryProvider({ children }: PropsWithChildren) {
 
         try {
           const message = JSON.parse(event.data) as TelemetryData;
+          const nowSec = Date.now() / 1000;
+          const rawTs = Number(message.timestamp);
+          const normalizedTs =
+            Number.isFinite(rawTs) && Math.abs(nowSec - rawTs) < 600 ? rawTs : nowSec;
+
+          const normalizedMessage: TelemetryData = {
+            ...message,
+            timestamp: normalizedTs,
+          };
+
           setLastMessageAt(Date.now());
-          setData((prev) => [...prev.slice(-(MAX_POINTS - 1)), message]);
+          setData((prev) => [...prev.slice(-(MAX_POINTS - 1)), normalizedMessage]);
         } catch {
           // ignore malformed websocket payloads
         }

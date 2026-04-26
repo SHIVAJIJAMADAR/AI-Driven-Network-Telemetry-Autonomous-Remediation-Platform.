@@ -13,6 +13,7 @@ from aiokafka import AIOKafkaConsumer
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -388,6 +389,23 @@ def build_shutdown_interface_payload(interface_name: str, reason: str) -> dict:
     }
 
 
+def build_qos_rate_limit_payload(interface_name: str, dscp_value: str = "AF11") -> dict:
+    return {
+        "srl_nokia-qos:interface": {
+            "interface-name": interface_name,
+            "input": {
+                "classifier-policy": "AI-TRAFFIC-THROTTLE",
+            },
+            "output": {
+                "rewrite": {
+                    "dscp": dscp_value,
+                },
+                "queue-policy": "AI-THROTTLE-QUEUE-POLICY",
+            },
+        }
+    }
+
+
 def build_bgp_metric_payload(med: int) -> dict:
     return {
         "srl_nokia-routing-policy:policy": {
@@ -415,25 +433,60 @@ def pick_target_node(node_hint: str | None) -> str:
     return ROUTER_NODES[0]
 
 
-async def execute_remediation(node_hint: str, reason: str, threat_score: float) -> dict:
-    target_node = pick_target_node(node_hint)
-    clamped_score = max(0.0, min(1.0, float(threat_score)))
-    action = "shutdown_interface" if clamped_score >= 0.9 else "bgp_metric"
+def normalize_node_name(raw_node: str | None) -> str | None:
+    if raw_node is None:
+        return None
+    token = raw_node.strip().lower()
+    if not token:
+        return None
 
-    if action == "shutdown_interface":
-        url = (
-            f"https://{target_node}:{RESTCONF_PORT}/restconf/data/"
-            f"ietf-interfaces:interfaces/interface={REMEDIATION_INTERFACE}"
-        )
-        payload = build_shutdown_interface_payload(REMEDIATION_INTERFACE, reason)
-    else:
-        med = int(50 + clamped_score * 200)
-        url = (
-            f"https://{target_node}:{RESTCONF_PORT}/restconf/data/"
-            "srl_nokia-routing-policy:routing-policy"
-        )
-        payload = build_bgp_metric_payload(med)
+    if token in ROUTER_NODES:
+        return token
 
+    for prefix in ("leaf", "spine"):
+        if token.startswith(f"{prefix}-"):
+            compact = f"{prefix}{token.split('-', 1)[1]}"
+            if compact in ROUTER_NODES:
+                return compact
+        if token.startswith(prefix) and len(token) > len(prefix):
+            suffix = token[len(prefix) :]
+            if suffix.isdigit():
+                compact = f"{prefix}{suffix}"
+                if compact in ROUTER_NODES:
+                    return compact
+
+    return None
+
+
+def parse_intent_command(command: str) -> dict:
+    lowered = command.strip().lower()
+
+    action = None
+    if any(word in lowered for word in ("throttle", "rate-limit", "rate limit", "qos", "dscp")):
+        action = "throttle"
+    elif any(word in lowered for word in ("isolate", "shutdown", "shut down", "disable")):
+        action = "isolate"
+
+    found_node = None
+    for node in ROUTER_NODES:
+        hyphen_name = node.replace("leaf", "leaf-").replace("spine", "spine-")
+        if node in lowered or hyphen_name in lowered:
+            found_node = node
+            break
+
+    return {
+        "action": action,
+        "node": found_node,
+    }
+
+
+async def send_restconf_patch(
+    target_node: str,
+    action: str,
+    threat_score: float,
+    url: str,
+    payload: dict,
+) -> dict:
     headers = {
         "Accept": "application/yang-data+json",
         "Content-Type": "application/yang-data+json",
@@ -441,7 +494,7 @@ async def execute_remediation(node_hint: str, reason: str, threat_score: float) 
 
     print(
         "REMEDIATION request "
-        f"node={target_node} action={action} threat_score={clamped_score:.4f} "
+        f"node={target_node} action={action} threat_score={threat_score:.4f} "
         f"url={url} payload={json.dumps(payload)}"
     )
 
@@ -475,6 +528,45 @@ async def execute_remediation(node_hint: str, reason: str, threat_score: float) 
             "action": action,
             "error": str(exc),
         }
+
+
+async def execute_remediation(
+    node_hint: str,
+    reason: str,
+    threat_score: float,
+    preferred_action: str | None = None,
+) -> dict:
+    target_node = pick_target_node(node_hint)
+    clamped_score = max(0.0, min(1.0, float(threat_score)))
+    action = preferred_action or ("shutdown_interface" if clamped_score >= 0.9 else "bgp_metric")
+
+    if action == "shutdown_interface":
+        url = (
+            f"https://{target_node}:{RESTCONF_PORT}/restconf/data/"
+            f"ietf-interfaces:interfaces/interface={REMEDIATION_INTERFACE}"
+        )
+        payload = build_shutdown_interface_payload(REMEDIATION_INTERFACE, reason)
+    elif action == "qos_throttle":
+        url = (
+            f"https://{target_node}:{RESTCONF_PORT}/restconf/data/"
+            f"srl_nokia-qos:qos/interface={REMEDIATION_INTERFACE}"
+        )
+        payload = build_qos_rate_limit_payload(REMEDIATION_INTERFACE, dscp_value="AF11")
+    else:
+        med = int(50 + clamped_score * 200)
+        url = (
+            f"https://{target_node}:{RESTCONF_PORT}/restconf/data/"
+            "srl_nokia-routing-policy:routing-policy"
+        )
+        payload = build_bgp_metric_payload(med)
+
+    return await send_restconf_patch(
+        target_node=target_node,
+        action=action,
+        threat_score=clamped_score,
+        url=url,
+        payload=payload,
+    )
 
 
 async def trigger_remediation(node_id, reason, threat_score):
@@ -542,6 +634,53 @@ async def remediate(payload: dict):
         "node_id": result.get("target_node", node_id),
         "action": result.get("action"),
         "threat_score": threat_score,
+        "details": result,
+    }
+
+
+class IntentRequest(BaseModel):
+    command: str
+
+
+@app.post("/api/v1/intent")
+async def intent_router(intent: IntentRequest):
+    parsed = parse_intent_command(intent.command)
+    action = parsed.get("action")
+    parsed_node = normalize_node_name(parsed.get("node"))
+
+    if action is None:
+        return {
+            "status": "error",
+            "message": "Intent not recognized. Use isolate/shutdown/throttle with a node name.",
+            "received": intent.command,
+        }
+
+    if parsed_node is None:
+        return {
+            "status": "error",
+            "message": f"Could not parse a valid node from command. Known nodes: {', '.join(ROUTER_NODES)}",
+            "received": intent.command,
+        }
+
+    preferred_action = "qos_throttle" if action == "throttle" else "shutdown_interface"
+    reason = f"IBN_INTENT:{action.upper()}"
+    threat_score = 0.95 if action == "isolate" else 0.60
+
+    result = await execute_remediation(
+        node_hint=parsed_node,
+        reason=reason,
+        threat_score=threat_score,
+        preferred_action=preferred_action,
+    )
+
+    return {
+        "status": result.get("status", "error"),
+        "intent": intent.command,
+        "parsed": {
+            "action": action,
+            "node": parsed_node,
+            "resolved_action": preferred_action,
+        },
         "details": result,
     }
 
